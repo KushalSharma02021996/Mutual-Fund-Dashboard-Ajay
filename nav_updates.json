@@ -1,5 +1,17 @@
 {
-  "generated_at": null,
-  "latest_nav_date": null,
-  "funds": {}
+  "generated_at": "2026-12-18T18:53:52.821311+00:00",
+  "latest_nav_date": "2026-12-17",
+  "funds": {
+    "Mid Cap|HDFC Mid Cap Fund": {
+      "returns": [
+        4.93243,
+        12.66241,
+        18.76281,
+        17.26354,
+        16.90897
+      ],
+      "nav_date": "2026-12-17",
+      "scheme_code": "105758"
+    }
+  }
 }
