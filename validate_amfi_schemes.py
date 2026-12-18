@@ -19,17 +19,18 @@ def get_amfi_data():
     schemes = {}
     for line in content.splitlines():
         parts = line.split(";")
-        if len(parts) < 6:
+        if len(parts) < 8:
             continue
         code = parts[0].strip()
         if not code.isdigit():
             continue
-        schemes[code] = {
-            "isin": parts[1].strip(),
-            "name": parts[3].strip(),
-            "nav": parts[4].strip(),
-            "date": parts[5].strip()
-        }
+       schemes[code] = {
+    "isin": parts[1].strip(),
+    "name": parts[3].strip(),
+    "option": parts[5].strip(),
+    "nav": parts[6].strip(),
+    "date": parts[7].strip()
+}
     if not schemes:
         raise RuntimeError("No AMFI schemes were retrieved.")
     return schemes
@@ -50,9 +51,9 @@ def validate(row, schemes):
         return "REJECT", "Direct plan detected", name, scheme["isin"], scheme["date"]
     if "idcw" in lower or "dividend" in lower:
         return "REJECT", "IDCW or dividend option detected", name, scheme["isin"], scheme["date"]
-    if "growth" not in lower:
+    if "growth" not in scheme["option"].lower():
         return "REVIEW", "Growth option not explicit", name, scheme["isin"], scheme["date"]
-    if "regular" not in lower:
+    if "regular" not in lower and "direct" not in lower:
         return "REVIEW", "Regular plan not explicit", name, scheme["isin"], scheme["date"]
     if normalize(fund) not in normalize(name):
         return "REVIEW", "Fund name requires identity check", name, scheme["isin"], scheme["date"]
