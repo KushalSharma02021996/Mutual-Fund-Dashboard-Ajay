@@ -24,16 +24,17 @@ def get_amfi_data():
         code = parts[0].strip()
         if not code.isdigit():
             continue
-       schemes[code] = {
-    "isin": parts[1].strip(),
-    "name": parts[3].strip(),
-    "option": parts[5].strip(),
-    "nav": parts[6].strip(),
-    "date": parts[7].strip()
-}
+        schemes[code] = {
+            "isin": parts[1].strip(),
+            "name": parts[3].strip(),
+            "option": parts[5].strip(),
+            "nav": parts[6].strip(),
+            "date": parts[7].strip()
+        }
     if not schemes:
         raise RuntimeError("No AMFI schemes were retrieved.")
     return schemes
+
 def validate(row, schemes):
     code = (
         row.get("proposed_scheme_code", "")
