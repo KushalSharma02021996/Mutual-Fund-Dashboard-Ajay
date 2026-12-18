@@ -1,0 +1,21 @@
+name: Generate MFapi candidate mapping review
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  match:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Search MFapi for review-only candidates
+        run: python bulk_match_mfapi.py scheme_codes.csv
+      - name: Download review CSV from workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mfapi-candidate-review
+          path: mfapi_candidate_review.csv
