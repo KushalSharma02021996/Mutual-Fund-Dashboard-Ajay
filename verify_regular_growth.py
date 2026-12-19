@@ -20,7 +20,7 @@ def get_amfi_data():
     for line in text.splitlines():
         parts = line.split(";")
         # AMFI NAV rows contain six fields.
-        if len(parts) != 6:
+        if len(parts) < 6:
             continue
         code = parts[0].strip()
         if not code.isdigit():
@@ -32,6 +32,7 @@ def get_amfi_data():
             "nav": parts[4].strip(),
             "date": parts[5].strip()
         }
+    print(f"AMFI scheme records parsed: {len(schemes)}", flush=True)
     if len(schemes) < 1000:
         raise RuntimeError("AMFI data appears incomplete.")
     return schemes
