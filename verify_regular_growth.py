@@ -19,8 +19,7 @@ def get_amfi_data():
     schemes = {}
     for line in text.splitlines():
         parts = line.split(";")
-        # AMFI NAV rows contain six fields.
-        if len(parts) < 6:
+        if len(parts) < 8:
             continue
         code = parts[0].strip()
         if not code.isdigit():
@@ -30,11 +29,17 @@ def get_amfi_data():
             "isin2": parts[2].strip(),
             "name": parts[3].strip(),
             "nav": parts[4].strip(),
-            "date": parts[5].strip()
+            "option": parts[5].strip(),
+            "nav_date": parts[7].strip()
         }
-    print(f"AMFI scheme records parsed: {len(schemes)}", flush=True)
+    print(
+        f"AMFI scheme records parsed: {len(schemes)}",
+        flush=True
+    )
     if len(schemes) < 1000:
-        raise RuntimeError("AMFI data appears incomplete.")
+        raise RuntimeError(
+            "AMFI data appears incomplete."
+        )
     return schemes
 def verify(row, schemes):
     code = (
@@ -47,62 +52,14 @@ def verify(row, schemes):
     if not scheme:
         return "REVIEW", "Code absent from current AMFI NAV", None
     name = scheme["name"]
+    option = scheme["option"].lower()
     lower = name.lower()
-    if re.search(r"\bdirect\b", lower):
+    combined = lower + " " + option
+    if re.search(r"\bdirect\b", combined):
         return "REJECT", "Direct plan identified", scheme
-    if re.search(r"\bidcw\b|\bdividend\b", lower):
+    if re.search(r"\bidcw\b|\bdividend\b", combined):
         return "REJECT", "IDCW/dividend option identified", scheme
-    if "growth" not in lower:
+    if "growth" not in combined:
         return "REVIEW", "Growth option not explicit", scheme
     fund = normalize(row.get("fund_name", ""))
-    actual = normalize(name)
-    if fund not in actual:
-        return "REVIEW", "Fund identity needs confirmation", scheme
-    # Absence of 'Direct' does not prove Regular.
-    if "regular" not in lower:
-        return "REVIEW", "Regular plan needs ISIN confirmation", scheme
-    return (
-        "CANDIDATE PASS",
-        "Name and plan appear consistent; ISIN review pending",
-        scheme
-    )
-def main():
-    schemes = get_amfi_data()
-    with open(INPUT, newline="", encoding="utf-8-sig") as f:
-        rows = list(csv.DictReader(f))
-    if len(rows) != 251:
-        raise RuntimeError(
-            f"Expected 251 funds, found {len(rows)}"
-        )
-    results = []
-    for row in rows:
-        status, reason, scheme = verify(row, schemes)
-        results.append({
-            "category": row.get("category", ""),
-            "fund_name": row.get("fund_name", ""),
-            "candidate_code": (
-                row.get("verified_scheme_code", "").strip()
-                or row.get("candidate_scheme_code", "").strip()
-            ),
-            "amfi_name": scheme["name"] if scheme else "",
-            "amfi_isin": scheme["isin1"] if scheme else "",
-            "amfi_isin2": scheme["isin2"] if scheme else "",
-            "nav_date": scheme["date"] if scheme else "",
-            "status": status,
-            "reason": reason
-        })
-    with open(
-        OUTPUT, "w", newline="", encoding="utf-8-sig"
-    ) as f:
-        writer = csv.DictWriter(
-            f, fieldnames=results[0].keys()
-        )
-        writer.writeheader()
-        writer.writerows(results)
-    counts = Counter(r["status"] for r in results)
-    print(f"Funds checked: {len(results)}")
-    for status in ["CANDIDATE PASS", "REVIEW", "REJECT"]:
-        print(f"{status}: {counts[status]}")
-    print(f"Report generated: {OUTPUT}")
-if __name__ == "__main__":
-    main()
+    actual = normalize
