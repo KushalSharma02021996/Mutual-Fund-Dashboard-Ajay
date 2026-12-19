@@ -19,7 +19,7 @@ def get_amfi_data():
     schemes = {}
     for line in text.splitlines():
         parts = line.split(";")
-        if len(parts) < 8:
+        if len(parts) < 6:
             continue
         code = parts[0].strip()
         if not code.isdigit():
@@ -29,8 +29,7 @@ def get_amfi_data():
             "isin2": parts[2].strip(),
             "name": parts[3].strip(),
             "nav": parts[4].strip(),
-            "option": parts[5].strip(),
-            "nav_date": parts[7].strip()
+            "date": parts[5].strip()
         }
     print(
         f"AMFI scheme records parsed: {len(schemes)}",
@@ -52,14 +51,46 @@ def verify(row, schemes):
     if not scheme:
         return "REVIEW", "Code absent from current AMFI NAV", None
     name = scheme["name"]
-    option = scheme["option"].lower()
     lower = name.lower()
-    combined = lower + " " + option
-    if re.search(r"\bdirect\b", combined):
+    if re.search(r"\bdirect\b", lower):
         return "REJECT", "Direct plan identified", scheme
-    if re.search(r"\bidcw\b|\bdividend\b", combined):
+    if re.search(r"\bidcw\b|\bdividend\b", lower):
         return "REJECT", "IDCW/dividend option identified", scheme
-    if "growth" not in combined:
+    if "growth" not in lower:
         return "REVIEW", "Growth option not explicit", scheme
     fund = normalize(row.get("fund_name", ""))
-    actual = normalize
+    actual = normalize(name)
+    if not fund or fund not in actual:
+        return "REVIEW", "Fund identity needs confirmation", scheme
+    if "regular" not in lower:
+        return (
+            "REVIEW",
+            "Regular plan needs ISIN confirmation",
+            scheme
+        )
+    return (
+        "CANDIDATE PASS",
+        "Regular Growth appears consistent; ISIN review pending",
+        scheme
+    )
+def main():
+    schemes = get_amfi_data()
+    with open(
+        INPUT, newline="", encoding="utf-8-sig"
+    ) as f:
+        rows = list(csv.DictReader(f))
+    if len(rows) != 251:
+        raise RuntimeError(
+            f"Expected 251 funds, found {len(rows)}"
+        )
+    results = []
+    for row in rows:
+        status, reason, scheme = verify(row, schemes)
+        results.append({
+            "category": row.get("category", ""),
+            "fund_name": row.get("fund_name", ""),
+            "candidate_code": (
+                row.get("verified_scheme_code", "").strip()
+                or row.get("candidate_scheme_code", "").strip()
+            ),
+            "amfi_name": scheme["name"] if scheme else
